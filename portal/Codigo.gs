@@ -23,6 +23,8 @@ const NOME_PASTA = 'Portal do cliente - Rafaella Canaan';
 const NOME_PASTA_ARQUIVOS = 'Arquivos para aprovação';
 const NOME_PASTA_CRIATIVOS = 'Criativos de anúncios';
 const META_GRAPH = 'https://graph.facebook.com/';
+const META_VERSAO_PADRAO = 'v27.0'; // Se a Meta pedir uma versão mais nova, o script passa a usá-la sozinho.
+function metaBase_() { return META_GRAPH + (PROPS.getProperty('META_VERSION') || META_VERSAO_PADRAO) + '/'; }
 const PORTAL_URL = 'https://rafacanaan.github.io/rafaella-canaan/portal.html';
 const FUSO = 'America/Sao_Paulo';
 const PRAZO_HORAS = 48;
@@ -43,7 +45,7 @@ function configurar() {
 
 /** Tráfego pago: rode uma vez depois de atualizar o código, para autorizar a conexão com a Meta. */
 function autorizarMeta() {
-  try { UrlFetchApp.fetch(META_GRAPH + 'me', { muteHttpExceptions: true }); } catch (err) { /* a autorização já foi concedida; uma falha de rede aqui não importa */ }
+  try { UrlFetchApp.fetch(metaBase_() + 'me', { muteHttpExceptions: true }); } catch (err) { /* a autorização já foi concedida; uma falha de rede aqui não importa */ }
   Logger.log('Autorização concluída. Agora atualize a implantação (Implantar → Gerenciar implantações → editar → Nova versão).');
 }
 
@@ -280,7 +282,7 @@ function metaGet_(caminho, params, tokenTeste) {
   const token = tokenTeste || PROPS.getProperty('META_TOKEN');
   if (!token) throw new Error('A conexão com a Meta ainda não foi feita. Vá em Tráfego pago → Conexão com a Meta.');
   const query = Object.keys(params || {}).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
-  const url = /^https:/.test(caminho) ? caminho : META_GRAPH + caminho + (query ? '?' + query : '');
+  let url = /^https:/.test(caminho) ? caminho : metaBase_() + caminho + (query ? '?' + query : '');
   let ultimoErro = null;
   for (let tentativa = 0; tentativa < 4; tentativa++) {
     let r;
@@ -296,6 +298,13 @@ function metaGet_(caminho, params, tokenTeste) {
     try { j = JSON.parse(r.getContentText()); } catch (err) { j = {}; }
     if (r.getResponseCode() < 300 && !j.error) return j;
     ultimoErro = j.error || { message: 'Erro ' + r.getResponseCode() };
+    // Versão da API desatualizada: a Meta informa a versão atual na mensagem; passa a usá-la e tenta de novo.
+    const nova = Number(ultimoErro.code) === 2635 && String(ultimoErro.message || '').match(/v(\d+\.\d+)/);
+    if (nova && /^https:\/\/graph\.facebook\.com\//.test(url)) {
+      PROPS.setProperty('META_VERSION', 'v' + nova[1]);
+      url = url.replace(/^https:\/\/graph\.facebook\.com\/(v\d+\.\d+\/)?/, metaBase_());
+      continue;
+    }
     const transitorio = ultimoErro.is_transient || [1, 2, 4, 17, 341, 80000, 80004].indexOf(Number(ultimoErro.code)) >= 0 || r.getResponseCode() >= 500;
     if (!transitorio) break;
     Utilities.sleep(1500 * (tentativa + 1));
