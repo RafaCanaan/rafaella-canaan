@@ -12,6 +12,8 @@
  * - Avisa você por e-mail quando um cliente aprova um item.
  * - Tráfego pago: guarda os criativos dos anúncios e LÊ campanhas e resultados das contas de anúncios
  *   dos clientes na Meta (não cria, não publica e não altera nada nas campanhas).
+ * - Relatórios mensais: LÊ os números e as publicações do Instagram dos clientes e, a partir do dia 5,
+ *   avisa você por e-mail que os relatórios do mês anterior estão prontos para revisar.
  *
  * Segurança:
  * - A chave de administração é criada na sua conta ao rodar "configurar" e fica só nas propriedades do script
@@ -81,6 +83,7 @@ function doPost(e) {
       case 'metaStatus': return resposta_(metaStatus_());
       case 'metaCampanhas': return resposta_(metaCampanhas_(corpo.account));
       case 'metaRelatorio': return resposta_(metaRelatorio_(corpo));
+      case 'metaInstagramMes': return resposta_(metaInstagramMes_(corpo));
     }
     return resposta_({ ok: false, erro: 'Ação desconhecida.' });
   } catch (err) {
@@ -236,9 +239,19 @@ function metaStatus_() {
   if (!PROPS.getProperty('META_TOKEN')) return { ok: true, conectado: false };
   const eu = metaGet_('me', { fields: 'id,name' });
   const contas = metaLista_('me/adaccounts', { fields: 'name,account_id,currency,account_status,timezone_name', limit: 200 }, 10);
+  // Perfis do Instagram ligados às páginas liberadas para o usuário do sistema (precisa das permissões do Instagram no token).
+  const instagram = [];
+  let igErro = '';
+  try {
+    metaLista_('me/accounts', { fields: 'name,instagram_business_account{id,username}', limit: 100 }, 5).forEach(function (p) {
+      const ig = p.instagram_business_account;
+      if (ig && ig.id) instagram.push({ id: String(ig.id), username: ig.username || '', page: p.name || '' });
+    });
+  } catch (err) { igErro = String((err && err.message) || err); }
   return {
     ok: true, conectado: true, nome: eu.name || '',
-    contas: contas.map(function (c) { return { id: 'act_' + c.account_id, name: c.name, currency: c.currency, status: c.account_status, timezone: c.timezone_name }; })
+    contas: contas.map(function (c) { return { id: 'act_' + c.account_id, name: c.name, currency: c.currency, status: c.account_status, timezone: c.timezone_name }; }),
+    instagram: instagram, igErro: igErro
   };
 }
 
@@ -276,6 +289,77 @@ function metaRelatorio_(corpo) {
     } catch (err) { /* sem miniaturas */ }
   }
   return { ok: true, since: desde, until: ate, prevSince: antDesde, prevUntil: antAte, total: total, totalAnterior: totalAnterior, campanhas: campanhas, anuncios: anuncios, miniaturas: miniaturas };
+}
+
+/* ---------- Instagram: números e publicações do mês (somente leitura) ---------- */
+
+function metaInstagramMes_(corpo) {
+  const ig = String(corpo.ig || '');
+  if (!/^\d{5,25}$/.test(ig)) return { ok: false, erro: 'Perfil do Instagram inválido. Vincule o perfil do cliente de novo.' };
+  const desde = dataOk_(corpo.since), ate = dataOk_(corpo.until);
+  if (desde > ate) return { ok: false, erro: 'A data inicial é depois da data final.' };
+  let perfil;
+  try {
+    perfil = metaGet_(ig, { fields: 'username,followers_count,media_count' });
+  } catch (err) {
+    return { ok: false, erro: 'Não foi possível ler o Instagram. Confira se o perfil está liberado para o usuário do sistema e se o token tem as permissões instagram_basic, instagram_manage_insights, pages_show_list e pages_read_engagement. (' + ((err && err.message) || err) + ')' };
+  }
+  // A Meta aceita no máximo 30 dias por consulta: o mês é dividido em partes e os valores são somados.
+  const partes = [];
+  for (let ini = desde; ini <= ate;) {
+    let fim = somaDias_(ini, 29);
+    if (fim > ate) fim = ate;
+    partes.push([ini, fim]);
+    ini = somaDias_(fim, 1);
+  }
+  const metricas = ['reach', 'views', 'total_interactions', 'profile_links_taps', 'shares', 'saves'];
+  const totais = {}, falhas = [];
+  const lerMetricas = function (lista) {
+    const soma = {};
+    partes.forEach(function (p) {
+      const r = metaGet_(ig + '/insights', { metric: lista.join(','), period: 'day', metric_type: 'total_value', since: unix_(p[0]), until: unix_(somaDias_(p[1], 1)) });
+      (r.data || []).forEach(function (d) { soma[d.name] = (soma[d.name] || 0) + Number((d.total_value && d.total_value.value) || 0); });
+    });
+    return soma;
+  };
+  try {
+    const s = lerMetricas(metricas);
+    metricas.forEach(function (m) { if (m in s) totais[m] = s[m]; else falhas.push(m); });
+  } catch (err) {
+    // Alguma métrica não é aceita pela Meta: lê uma por vez e segue sem as que falharem.
+    metricas.forEach(function (m) {
+      try { const s = lerMetricas([m]); if (m in s) totais[m] = s[m]; else falhas.push(m); } catch (e) { falhas.push(m); }
+    });
+  }
+  // Publicações do período (feed, carrossel e reels), com os números de cada uma.
+  const ini = new Date(desde + 'T00:00:00-03:00').getTime(), fimMs = new Date(somaDias_(ate, 1) + 'T00:00:00-03:00').getTime();
+  const posts = [];
+  try {
+    const midias = metaLista_(ig + '/media', { fields: 'id,caption,media_type,media_product_type,permalink,timestamp,thumbnail_url,media_url,like_count,comments_count', since: unix_(desde), until: unix_(somaDias_(ate, 1)), limit: 50 }, 4)
+      .filter(function (m) { const t = new Date(m.timestamp).getTime(); return t >= ini && t < fimMs; })
+      .slice(0, 40);
+    midias.forEach(function (m) {
+      let ins = {};
+      const ler = function (lista) {
+        const r = metaGet_(m.id + '/insights', { metric: lista });
+        (r.data || []).forEach(function (d) { ins[d.name] = Number((d.values && d.values[0] && d.values[0].value) || (d.total_value && d.total_value.value) || 0); });
+      };
+      try { ler('reach,views,total_interactions,saved,shares'); } catch (err) { try { ler('reach,total_interactions'); } catch (e) { ins = {}; } }
+      const tipo = m.media_product_type === 'REELS' ? 'Reels' : m.media_type === 'CAROUSEL_ALBUM' ? 'Carrossel' : m.media_type === 'VIDEO' ? 'Vídeo' : 'Foto';
+      posts.push({
+        id: m.id, type: tipo, permalink: m.permalink || '', date: Utilities.formatDate(new Date(m.timestamp), FUSO, 'yyyy-MM-dd'),
+        caption: String(m.caption || '').slice(0, 160), thumb: (m.media_type === 'VIDEO' ? m.thumbnail_url : m.media_url) || m.thumbnail_url || '',
+        likes: Number(m.like_count || 0), comments: Number(m.comments_count || 0),
+        reach: ins.reach || 0, views: ins.views || 0, saves: ins.saved || 0, shares: ins.shares || 0,
+        interactions: ins.total_interactions || (Number(m.like_count || 0) + Number(m.comments_count || 0))
+      });
+    });
+  } catch (err) { falhas.push('publicações'); }
+  return { ok: true, username: perfil.username || '', followers: Number(perfil.followers_count || 0), totais: totais, falhas: falhas, posts: posts, since: desde, until: ate };
+}
+
+function unix_(ymd) {
+  return Math.floor(new Date(ymd + 'T00:00:00-03:00').getTime() / 1000);
 }
 
 function metaGet_(caminho, params, tokenTeste) {
@@ -355,6 +439,7 @@ function somaDias_(ymd, n) {
 /* ---------- Lembretes automáticos (rodam de hora em hora) ---------- */
 
 function lembretes() {
+  try { avisoRelatorios_(); } catch (err) { /* o aviso não pode atrapalhar os lembretes dos clientes */ }
   const pasta = obterPasta_();
   const arquivos = pasta.getFiles();
   const agora = Date.now();
@@ -402,6 +487,30 @@ function lembretes() {
       trava.releaseLock();
     }
   }
+}
+
+// A partir do dia 5, uma vez por mês: avisa você que os relatórios do mês anterior estão prontos para revisar.
+function avisoRelatorios_() {
+  const agora = new Date();
+  if (Number(Utilities.formatDate(agora, FUSO, 'd')) < 5 || Number(Utilities.formatDate(agora, FUSO, 'H')) < 8) return;
+  const mes = Utilities.formatDate(agora, FUSO, 'yyyy-MM');
+  if (PROPS.getProperty('AVISO_RELATORIO') === mes) return;
+  if (MailApp.getRemainingDailyQuota() < 1) return;
+  const p = mes.split('-').map(Number);
+  let m = p[1] - 1, a = p[0];
+  if (!m) { m = 12; a--; }
+  const nome = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][m - 1] + ' de ' + a;
+  MailApp.sendEmail({
+    to: Session.getEffectiveUser().getEmail(),
+    subject: 'Relatórios de ' + nome + ' prontos para revisar',
+    name: 'Sistema Strategy Creation',
+    htmlBody: '<div style="font-family:Arial,sans-serif;color:#202D42;max-width:560px"><p>Olá, Rafaella!</p>' +
+      '<p>Chegou o dia de montar os relatórios de <b>' + nome + '</b>. Abra o sistema em <b>Relatórios mensais</b>: ' +
+      'os rascunhos de cada cliente são montados sozinhos, com entregas, números do Instagram e anúncios.</p>' +
+      '<p>Revise, gere a análise da IA e clique em <b>Liberar no portal</b> quando estiver tudo certo. Nada aparece para o cliente antes disso.</p>' +
+      '<p><a href="' + PORTAL_URL.replace(/portal\.html$/, '') + '" style="display:inline-block;background:#202D42;color:#F8F6F3;padding:12px 20px;border-radius:6px;text-decoration:none">Abrir o sistema</a></p></div>'
+  });
+  PROPS.setProperty('AVISO_RELATORIO', mes);
 }
 
 /* ---------- Apoio ---------- */
