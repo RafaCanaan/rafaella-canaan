@@ -43,7 +43,7 @@ function configurar() {
 
 /** Tráfego pago: rode uma vez depois de atualizar o código, para autorizar a conexão com a Meta. */
 function autorizarMeta() {
-  UrlFetchApp.fetch(META_GRAPH, { muteHttpExceptions: true });
+  try { UrlFetchApp.fetch(META_GRAPH + 'me', { muteHttpExceptions: true }); } catch (err) { /* a autorização já foi concedida; uma falha de rede aqui não importa */ }
   Logger.log('Autorização concluída. Agora atualize a implantação (Implantar → Gerenciar implantações → editar → Nova versão).');
 }
 
@@ -282,8 +282,16 @@ function metaGet_(caminho, params, tokenTeste) {
   const query = Object.keys(params || {}).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
   const url = /^https:/.test(caminho) ? caminho : META_GRAPH + caminho + (query ? '?' + query : '');
   let ultimoErro = null;
-  for (let tentativa = 0; tentativa < 3; tentativa++) {
-    const r = UrlFetchApp.fetch(url, { method: 'get', headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
+  for (let tentativa = 0; tentativa < 4; tentativa++) {
+    let r;
+    try {
+      r = UrlFetchApp.fetch(url, { method: 'get', headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
+    } catch (err) {
+      // O próprio Google às vezes limita por alguns segundos as conexões com a Meta ("muito tráfego"): espera e tenta de novo.
+      ultimoErro = { message: 'O Google limitou a conexão com a Meta por alguns instantes. Tente de novo em 1 minuto.', code: 'google' };
+      Utilities.sleep(2000 * (tentativa + 1));
+      continue;
+    }
     let j = {};
     try { j = JSON.parse(r.getContentText()); } catch (err) { j = {}; }
     if (r.getResponseCode() < 300 && !j.error) return j;
@@ -313,6 +321,7 @@ function metaErro_(e) {
   if (code === 10 || code === 200 || (code >= 200 && code < 300) || code === 294) return 'A Meta negou o acesso. Confira se o usuário do sistema tem acesso a esta conta de anúncios e se o token foi gerado com as permissões ads_read e business_management. (' + msg + ')';
   if (code === 17 || code === 4 || code === 80000 || code === 80004) return 'A Meta pediu uma pausa por excesso de consultas. Tente novamente em alguns minutos.';
   if (code === 100) return 'A Meta não aceitou o pedido: ' + msg;
+  if (e && e.code === 'google') return msg;
   return 'Erro da Meta: ' + msg;
 }
 
