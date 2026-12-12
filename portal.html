@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Portal do cliente — Rafaella Canaan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Portal do cliente (V0.22). Nenhum dado fica neste arquivo: tudo vem do script do Google pelo link pessoal do cliente. */
+:root{--navy:#202D42;--slate:#667487;--greige:#AAA39C;--sand:#DDD8D2;--off:#F8F6F3;--white:#fff}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--off);color:var(--navy);font:400 15px/1.6 Montserrat,Arial,sans-serif}
+a{color:var(--navy)}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px}
+.top{background:var(--navy);color:var(--off);padding:26px 0 22px}
+.top .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 20px}
+.brand b{display:block;font:500 25px/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.2em}
+.brand span{display:block;margin-top:7px;font-size:9.5px;letter-spacing:.45em;color:var(--sand)}
+#who{text-align:right;font-size:12px;color:var(--sand);letter-spacing:.06em}
+#who b{display:block;font:500 20px 'Cormorant Garamond',Georgia,serif;color:var(--off);letter-spacing:0}
+.rule{height:4px;background:var(--greige)}
+.tabs{position:sticky;top:0;z-index:5;background:var(--off);border-bottom:1px solid var(--sand)}
+.tabs .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:10px;padding-bottom:10px;scrollbar-width:none}
+.tabs .wrap::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:1px solid var(--sand);background:var(--white);color:var(--navy);border-radius:30px;padding:8px 15px;font:500 13px Montserrat,Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.tabs button.on{background:var(--navy);border-color:var(--navy);color:var(--off)}
+.badge{display:inline-block;min-width:19px;height:19px;line-height:19px;margin-left:6px;padding:0 5px;border-radius:10px;background:var(--greige);color:var(--navy);font-size:11px;font-weight:600;text-align:center}
+.tabs button.on .badge{background:var(--off)}
+main{padding-top:26px;padding-bottom:50px;min-height:50vh}
+h1,h2,h3{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;line-height:1.15;margin:0}
+h1{font-size:34px}h2{font-size:26px;margin:30px 0 12px}h3{font-size:21px}
+.eyebrow{font-size:10.5px;letter-spacing:.32em;text-transform:uppercase;color:var(--slate);margin:0 0 6px}
+.lead{color:var(--slate);margin:6px 0 20px}
+.card{background:var(--white);border:1px solid var(--sand);border-radius:14px;padding:18px 20px;margin:12px 0}
+.notice{display:flex;gap:14px;align-items:flex-start;background:var(--white);border:1px solid var(--sand);border-left:4px solid var(--navy);border-radius:12px;padding:16px 18px;margin:12px 0}
+.notice.alt{border-left-color:var(--greige)}
+.notice .ic{flex:none;width:38px;height:38px;border-radius:50%;background:var(--sand);display:flex;align-items:center;justify-content:center;font-size:17px}
+.notice p{margin:2px 0 0}.notice b{font-weight:600}
+.btn{display:inline-block;border:0;border-radius:8px;background:var(--navy);color:var(--off);padding:11px 20px;font:600 14px Montserrat,Arial,sans-serif;cursor:pointer;text-decoration:none}
+.btn.light{background:var(--sand);color:var(--navy)}
+.btn:disabled{opacity:.6;cursor:default}
+.linkbtn{background:none;border:0;padding:0;color:var(--navy);font:600 13.5px Montserrat,Arial,sans-serif;text-decoration:underline;cursor:pointer}
+.tag{display:inline-block;font-size:10px;letter-spacing:.18em;text-transform:uppercase;background:var(--sand);border-radius:20px;padding:3px 10px;font-weight:600}
+.tag.ok{background:#dfe7dd}.tag.late{background:#f1dcd5}
+.muted{color:var(--slate)}
+.small{font-size:13px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.appr{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;padding:18px}
+.media{background:var(--off);border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:200px}
+.media img{display:block;width:100%;height:auto}
+.media iframe{display:block;width:100%;aspect-ratio:4/5;border:0;background:#000}
+.media.video iframe{aspect-ratio:9/16;height:min(70vh,620px);width:auto;max-width:100%}
+.caption{background:var(--off);border-radius:10px;padding:12px 14px;margin:12px 0;white-space:pre-wrap;font-size:14px}
+.due{font-weight:600;margin:12px 0}.due.late{color:#9b3d2b}
+.okline{color:#3f6a3a;font-weight:600;margin:12px 0}
+.hint{font-size:13px;color:var(--slate);margin-top:12px}
+dl{margin:0;display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:6px 16px}
+dt{color:var(--slate);font-size:13px}dd{margin:0;white-space:pre-wrap;word-break:break-word}
+details summary{cursor:pointer;font-weight:600;font-size:14px;margin-top:8px}
+.pre{white-space:pre-wrap;font-size:14px}
+.scene{border-top:1px solid var(--sand);padding-top:12px;margin-top:12px}
+.scene h4{margin:0 0 6px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--slate)}
+.scene .lbl{font-size:12px;color:var(--slate);margin-top:8px}
+.hl{outline:3px solid var(--greige);outline-offset:3px}
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin:4px 0 12px}
+.cal-head button{border:1px solid var(--sand);background:var(--white);border-radius:8px;width:40px;height:40px;font-size:18px;cursor:pointer;color:var(--navy)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .dow{font-size:11px;text-align:center;color:var(--slate);letter-spacing:.1em;padding:4px 0}
+.cal .day{background:var(--white);border:1px solid var(--sand);border-radius:8px;min-height:86px;padding:5px 6px;font-size:12px;cursor:pointer;text-align:left;font-family:inherit;color:inherit;display:flex;flex-direction:column;gap:3px}
+.cal .day.out{opacity:.35}.cal .day.today{border:2px solid var(--navy)}.cal .day.sel{background:var(--sand)}
+.cal .num{font-weight:600}
+.pill{display:block;border-radius:5px;padding:1px 5px;font-size:10.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k-seasonal{background:#ece6dc}.k-Reunião{background:var(--navy);color:var(--off)}.k-Captação{background:var(--slate);color:var(--off)}.k-Entrega{background:var(--greige);color:var(--navy)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:12px 0;font-size:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:12px}
+.tile{background:var(--off);border-radius:10px;padding:12px 14px}
+.tile .v{font:600 26px 'Cormorant Garamond',Georgia,serif}
+.tile .l{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--slate)}
+.delta{font-size:12px;font-weight:600}.up{color:#3f6a3a}.down{color:#9b3d2b}
+select{font:inherit;padding:9px 12px;border:1px solid var(--sand);border-radius:8px;background:var(--white);color:var(--navy)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:var(--off);padding:12px 20px;border-radius:30px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:20}
+.loading{color:var(--slate);padding:40px 0;text-align:center}
+footer{border-top:1px solid var(--sand);padding:20px 0 30px;font-size:12px;color:var(--slate);text-align:center;letter-spacing:.08em}
+@media (max-width:700px){
+  h1{font-size:29px}.appr{grid-template-columns:1fr}
+  .cal .day{min-height:54px;padding:4px}.cal .day .pill{font-size:0;height:6px;padding:0;border-radius:3px}
+  dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:8px}
+  #who{text-align:left}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><b>RAFAELLA CANAAN</b><span>STRATEGY CREATION</span></div><div id="who"></div></div></header>
+<div class="rule"></div>
+<nav class="tabs" id="tabs" hidden><div class="wrap"></div></nav>
+<main id="app" class="wrap"><p class="loading">Carregando o seu portal…</p></main>
+<footer>RAFAELLA CANAAN · STRATEGY CREATION</footer>
+<script>
+'use strict';
+const HP=new URLSearchParams(location.hash.slice(1));
+const SID=(HP.get('s')||'').replace(/[^\w-]/g,''),TOKEN=(HP.get('t')||'').replace(/[^A-Za-z0-9]/g,'');
+const API=SID?'https://script.google.com/macros/s/'+SID+'/exec':'';
+let D=null,A=[],tab='inicio',calMonth='',calSel='',repMonth='',highlight=[];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const todayStr=()=>ymd(new Date());
+const fmt=s=>s?String(s).slice(8,10)+'/'+String(s).slice(5,7)+'/'+String(s).slice(0,4):'';
+const money=v=>(Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num=v=>(v===''||v==null||isNaN(Number(v)))?'—':Number(v).toLocaleString('pt-BR');
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const DIAS=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+const monthLabel=ym=>{let [y,m]=ym.split('-');return MESES[+m-1].replace(/^./,c=>c.toUpperCase())+' de '+y};
+const dateObj=s=>new Date(s+'T12:00');
+const dayLabel=(s,t)=>{let d=dateObj(s);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+' ('+DIAS[d.getDay()]+')'+(t?' às '+t:'')};
+const dt=iso=>{let d=new Date(iso);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+' às '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const safeUrl=u=>/^https?:\/\//i.test(String(u||'').trim())?String(u).trim():'';
+const okId=v=>/^[\w-]{10,}$/.test(String(v||''));
+function toast(t){let el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),3200)}
+function waLink(text){let n=String(D?.brand?.whatsapp||'').replace(/\D/g,'');if(!n)return '';if(n.length<=11)n='55'+n;return 'https://wa.me/'+n+'?text='+encodeURIComponent(text)}
+function fail(msg){$('#tabs').hidden=true;$('#app').innerHTML=`<div class="card" style="margin-top:20px"><h3>Não foi possível abrir o portal</h3><p class="muted">${esc(msg)}</p></div>`}
+async function api(body){let r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});let j;try{j=await r.json()}catch{throw Error('O servidor não respondeu. Tente novamente em instantes.')}if(!j.ok)throw Error(j.erro||'Erro ao carregar.');return j}
+async function load(){if(!API||!TOKEN)return fail('Link incompleto. Abra o link exatamente como a Rafaella enviou.');try{let j=await api({action:'portal',token:TOKEN});D=j.data||{};A=j.aprovacoes||[];document.title='Portal — '+(D.client?.name||'cliente');render()}catch(e){fail(e.message||String(e))}}
+
+const TABS=[['inicio','Início'],['aprovacoes','Aprovações'],['calendario','Calendário'],['planejamento','Planejamento'],['roteiros','Roteiros'],['servicos','Serviços e contratos'],['dados','Meus dados'],['relatorios','Relatórios']];
+const pendentes=()=>A.filter(x=>x.status!=='Aprovado');
+function render(){let c=D.client||{};$('#who').innerHTML=`Portal do cliente<b>${esc(c.name||'')}</b>`;let tabs=$('#tabs');tabs.hidden=false;tabs.querySelector('.wrap').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${l}${k==='aprovacoes'&&pendentes().length?`<span class="badge">${pendentes().length}</span>`:''}</button>`).join('');
+let v={inicio:vInicio,aprovacoes:vAprovacoes,calendario:vCalendario,planejamento:vPlanejamento,roteiros:vRoteiros,servicos:vServicos,dados:vDados,relatorios:vRelatorios}[tab]||vInicio;$('#app').innerHTML=v();
+if(tab==='roteiros'&&highlight.length){let el=document.querySelector('.hl');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}}
+function go(t,opts={}){tab=t;highlight=opts.highlight||[];render();if(!highlight.length)window.scrollTo({top:0})}
+
+/* Início */
+function proximo(tipo){let h=todayStr();return (D.events||[]).filter(e=>e.type===tipo&&e.date>=h).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))[0]}
+function sazonais(){return String(D.client?.seasonal||'').split('\n').map(l=>{let m=l.match(/^(\d{2})\/(\d{2})\s*[—–-]\s*(.+)$/);return m?{d:+m[1],m:+m[2],name:m[3].trim()}:null}).filter(Boolean)}
+function proximasSazonais(dias){let now=new Date();now.setHours(0,0,0,0);return sazonais().map(s=>{let d=new Date(now.getFullYear(),s.m-1,s.d);if(d<now)d.setFullYear(d.getFullYear()+1);return {...s,date:d}}).filter(s=>(s.date-now)/864e5<=dias).sort((a,b)=>a.date-b.date)}
+function vInicio(){let c=D.client||{},nome=String(c.responsible||c.name||'').split(' ')[0],r=proximo('Reunião'),cap=proximo('Captação'),p=pendentes(),saz=proximasSazonais(30);let h=`<p class="eyebrow">Boas-vindas</p><h1>Olá${nome?', '+esc(nome):''}!</h1><p class="lead">Aqui você acompanha tudo o que estamos construindo para a sua marca.</p>`;
+h+=r?`<div class="notice"><div class="ic">📅</div><div><b>Próxima reunião agendada: dia ${esc(dayLabel(r.date,r.time))}.</b>${r.title?`<p>${esc(r.title)}</p>`:''}${r.notes?`<p class="muted small">${esc(r.notes)}</p>`:''}</div></div>`:'';
+h+=cap?`<div class="notice"><div class="ic">🎬</div><div><b>Próxima captação agendada: dia ${esc(dayLabel(cap.date,cap.time))}</b> — Confira o roteiro de gravação.${cap.notes?`<p class="muted small">${esc(cap.notes)}</p>`:''}<p><button class="linkbtn" data-roteiros="${esc((cap.scripts||[]).join(','))}">Ver roteiro de gravação</button></p></div></div>`:'';
+h+=p.length?`<div class="notice alt"><div class="ic">✔︎</div><div><b>Você tem ${p.length} ${p.length>1?'conteúdos':'conteúdo'} aguardando aprovação.</b><p class="muted small">O prazo para aprovar é de 48 horas após o envio.</p><p><button class="linkbtn" data-tab="aprovacoes">Ver e aprovar</button></p></div></div>`:'';
+if(!r&&!cap&&!p.length)h+=`<div class="card"><p class="muted" style="margin:0">Nenhum aviso no momento. Assim que houver reunião, captação ou conteúdo para aprovar, ele aparece aqui.</p></div>`;
+if(saz.length)h+=`<h2>Datas importantes nos próximos 30 dias</h2><div class="card">${saz.map(s=>`<p style="margin:4px 0"><b>${pad(s.d)}/${pad(s.m)}</b> — ${esc(s.name)}</p>`).join('')}</div>`;
+return h}
+
+/* Aprovações */
+function mediaHtml(x){if(!okId(x.fileId))return '<p class="muted">Arquivo indisponível.</p>';let id=x.fileId,view='https://drive.google.com/file/d/'+id+'/view',prev='https://drive.google.com/file/d/'+id+'/preview';if(String(x.mime||'').startsWith('image/'))return `<div class="media"><a href="${view}" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=${id}&sz=w1600" alt="${esc(x.title)}" loading="lazy" onerror="this.closest('.media').innerHTML='<iframe src=&quot;${prev}&quot; allow=&quot;fullscreen&quot; allowfullscreen loading=&quot;lazy&quot;></iframe>'"></a></div>`;return `<div class="media${String(x.mime||'').startsWith('video/')?' video':''}"><iframe src="${prev}" allow="autoplay; fullscreen" allowfullscreen loading="lazy" title="${esc(x.title)}"></iframe></div>`}
+function apprCard(x){let late=x.status!=='Aprovado'&&new Date(x.deadline)<new Date(),hrs=Math.max(0,Math.round((new Date(x.deadline)-new Date())/36e5)),wa=waLink(`Olá, Rafaella! Sobre "${x.title}", gostaria de ajustar: `);
+return `<article class="card appr" id="a-${esc(x.id)}">${mediaHtml(x)}<div><span class="tag">${esc(x.type||'Conteúdo')}</span><h3 style="margin-top:8px">${esc(x.title)}</h3><p class="muted small" style="margin:4px 0 0">Enviado em ${esc(dt(x.sentAt))}</p>${x.caption?`<div class="caption"><b>Legenda</b>\n${esc(x.caption)}</div>`:''}${x.status==='Aprovado'?`<p class="okline">✓ Aprovado em ${esc(dt(x.approvedAt))}</p>`:`<p class="due ${late?'late':''}">${late?'Prazo de aprovação encerrado em '+esc(dt(x.deadline)):'Aprovar até '+esc(dt(x.deadline))+(hrs<=48?' · faltam '+hrs+'h':'')}</p><button class="btn" data-approve="${esc(x.id)}">Aprovar</button>`}<p class="hint">Quer ajustar algo? ${wa?`<a href="${wa}" target="_blank" rel="noopener">Fale comigo no WhatsApp</a>`:'Fale comigo no WhatsApp'} informando o que deseja mudar.</p><p class="small"><a href="https://drive.google.com/file/d/${esc(x.fileId)}/view" target="_blank" rel="noopener">Abrir em tela cheia</a></p></div></article>`}
+function vAprovacoes(){let p=pendentes().sort((a,b)=>a.deadline.localeCompare(b.deadline)),ok=A.filter(x=>x.status==='Aprovado').sort((a,b)=>String(b.approvedAt).localeCompare(String(a.approvedAt))).slice(0,30);
+return `<p class="eyebrow">Aprovações</p><h1>Conteúdos para aprovar</h1><p class="lead">Confira cada conteúdo e clique em <b>Aprovar</b>. Você tem até 48 horas após o envio. Se quiser algum ajuste, é só me avisar pelo WhatsApp.</p>${p.length?p.map(apprCard).join(''):'<div class="card"><p class="muted" style="margin:0">Nenhum conteúdo aguardando aprovação. 🎉</p></div>'}${ok.length?`<h2>Já aprovados</h2>${ok.map(apprCard).join('')}`:''}`}
+async function aprovar(id,btn){let x=A.find(v=>v.id===id);if(!x||!confirm('Confirmar a aprovação de “'+x.title+'”?'))return;btn.disabled=true;btn.textContent='Aprovando…';try{let j=await api({action:'aprovar',token:TOKEN,id});Object.assign(x,j.item||{status:'Aprovado',approvedAt:new Date().toISOString()});render();toast('Aprovado! Obrigada. 💙')}catch(e){btn.disabled=false;btn.textContent='Aprovar';alert(e.message||'Não foi possível aprovar agora. Tente novamente.')}}
+
+/* Calendário */
+function itensDoDia(s){let d=dateObj(s),out=[];sazonais().forEach(x=>{if(x.d===d.getDate()&&x.m===d.getMonth()+1)out.push({k:'seasonal',t:x.name})});(D.events||[]).filter(e=>e.date===s).sort((a,b)=>String(a.time).localeCompare(String(b.time))).forEach(e=>out.push({k:e.type,t:(e.time?e.time+' ':'')+(e.title||e.type),e}));return out}
+function vCalendario(){if(!calMonth)calMonth=todayStr().slice(0,7);let [y,m]=calMonth.split('-').map(Number),first=new Date(y,m-1,1),start=new Date(first);start.setDate(1-first.getDay());let cells='',hoje=todayStr();for(let i=0;i<42;i++){let d=new Date(start);d.setDate(start.getDate()+i);let s=ymd(d),its=itensDoDia(s);if(i>=35&&d.getMonth()!==m-1)break;cells+=`<button class="day ${d.getMonth()!==m-1?'out':''} ${s===hoje?'today':''} ${s===calSel?'sel':''}" data-day="${s}"><span class="num">${d.getDate()}</span>${its.slice(0,3).map(x=>`<span class="pill k-${esc(x.k)}">${esc(x.t)}</span>`).join('')}${its.length>3?`<span class="small muted">+${its.length-3}</span>`:''}</button>`}
+let doMes=[];for(let d=1;d<=new Date(y,m,0).getDate();d++){let s=y+'-'+pad(m)+'-'+pad(d);itensDoDia(s).forEach(x=>doMes.push({s,...x}))}
+let sel=calSel&&calSel.startsWith(calMonth)?itensDoDia(calSel):null;
+const linha=x=>`<p style="margin:6px 0"><span class="pill k-${esc(x.k)}" style="display:inline-block;margin-right:8px">${x.k==='seasonal'?'Data sazonal':esc(x.k)}</span>${x.s?`<b>${esc(dayLabel(x.s))}</b> — `:''}${esc(x.t)}${x.e?.notes?`<br><span class="muted small">${esc(x.e.notes)}</span>`:''}</p>`;
+return `<p class="eyebrow">Calendário</p><h1>Agenda da sua marca</h1><p class="lead">Datas sazonais importantes para o seu negócio, reuniões e captações agendadas.</p><div class="card"><div class="cal-head"><button data-cal="-1" aria-label="Mês anterior">‹</button><h3>${esc(monthLabel(calMonth))}</h3><button data-cal="1" aria-label="Próximo mês">›</button></div><div class="cal">${['D','S','T','Q','Q','S','S'].map(d=>`<div class="dow">${d}</div>`).join('')}${cells}</div><div class="legend"><span><i class="k-seasonal"></i>Data sazonal</span><span><i class="k-Reunião"></i>Reunião</span><span><i class="k-Captação"></i>Captação</span><span><i class="k-Entrega"></i>Entrega</span></div></div>${sel?`<div class="card"><h3>${esc(dayLabel(calSel))}</h3>${sel.length?sel.map(linha).join(''):'<p class="muted">Nada marcado neste dia.</p>'}</div>`:''}<h2>Neste mês</h2><div class="card">${doMes.length?doMes.map(linha).join(''):'<p class="muted" style="margin:0">Nada marcado neste mês.</p>'}</div>`}
+
+/* Planejamento */
+function planoCard(p){let u=safeUrl(p.media);return `<div class="card"><p class="eyebrow">${esc(dayLabel(p.date,p.time))}</p><h3>${esc(p.title)}</h3><p style="margin:8px 0">${[p.network,p.format].filter(Boolean).map(v=>`<span class="tag">${esc(v)}</span>`).join(' ')}</p>${p.objective?`<p><b>Objetivo:</b> ${esc(p.objective)}</p>`:''}${p.caption?`<details><summary>Ver legenda</summary><div class="caption">${esc(p.caption)}</div></details>`:''}${u?`<p class="small"><a href="${esc(u)}" target="_blank" rel="noopener">Ver conteúdo</a></p>`:''}</div>`}
+function vPlanejamento(){let h=todayStr(),all=(D.plans||[]).slice().sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))),prox=all.filter(p=>p.date>=h),ant=all.filter(p=>p.date<h).reverse();let grupos={};prox.forEach(p=>(grupos[p.date.slice(0,7)]=grupos[p.date.slice(0,7)]||[]).push(p));
+return `<p class="eyebrow">Planejamento</p><h1>Conteúdos planejados</h1><p class="lead">O que está programado para as suas redes sociais.</p>${Object.keys(grupos).length?Object.entries(grupos).map(([ym,l])=>`<h2>${esc(monthLabel(ym))}</h2>${l.map(planoCard).join('')}`).join(''):'<div class="card"><p class="muted" style="margin:0">Nenhum conteúdo programado no momento.</p></div>'}${ant.length?`<details style="margin-top:24px"><summary>Ver conteúdos anteriores (${ant.length})</summary>${ant.slice(0,60).map(planoCard).join('')}</details>`:''}`}
+
+/* Roteiros */
+function vRoteiros(){let l=D.scripts||[];return `<p class="eyebrow">Roteiros</p><h1>Roteiros de gravação</h1><p class="lead">Confira o roteiro antes da captação. Cada cena traz o que será gravado e a fala ou texto na tela.</p>${l.length?l.map(s=>`<article class="card ${highlight.includes(s.id)?'hl':''}"><h3>${esc(s.title)}</h3>${s.status?`<p style="margin:8px 0"><span class="tag">${esc(s.status)}</span></p>`:''}${s.objective?`<p><b>Objetivo:</b> ${esc(s.objective)}</p>`:''}${(s.scenes||[]).map((c,i)=>{let u=safeUrl(c.reference);return `<div class="scene"><h4>Cena ${i+1}</h4>${c.description?`<div class="lbl">Descrição do cenário / ação</div><div class="pre">${esc(c.description)}</div>`:''}${c.speech?`<div class="lbl">Fala / texto na tela</div><div class="pre">${esc(c.speech)}</div>`:''}${u?`<div class="lbl">Referência</div><a href="${esc(u)}" target="_blank" rel="noopener" class="small">Abrir referência</a>`:''}</div>`}).join('')}</article>`).join(''):'<div class="card"><p class="muted" style="margin:0">Nenhum roteiro disponível no momento.</p></div>'}`}
+
+/* Serviços e contratos */
+function vServicos(){let s=D.sales||[],c=D.contracts||[];return `<p class="eyebrow">Serviços e contratos</p><h1>Seus serviços</h1><p class="lead">Serviços contratados e contratos vinculados.</p>${s.length?`<div class="grid2">${s.map(x=>`<div class="card" style="margin:0"><span class="tag">${x.mode==='Mensal'?'Pacote mensal':'Serviço avulso'}</span><h3 style="margin-top:8px">${esc(x.title)}</h3><p style="font:600 22px 'Cormorant Garamond',Georgia,serif;margin:6px 0">${money(x.value)}${x.mode==='Mensal'?'<span class="small muted"> /mês</span>':''}</p>${x.description?`<p class="small">${esc(x.description)}</p>`:''}<p class="small muted">${x.mode==='Mensal'?'Período: '+esc(fmt(x.start))+(x.end?' a '+esc(fmt(x.end)):''):(x.start?'Data: '+esc(fmt(x.start)):'')}${x.delivery?' · Entrega prevista: '+esc(fmt(x.delivery)):''}</p></div>`).join('')}</div>`:'<div class="card"><p class="muted" style="margin:0">Nenhum serviço registrado.</p></div>'}
+<h2>Contratos</h2>${c.length?c.map((x,i)=>`<div class="card"><h3>${esc(x.title)}</h3><p class="small muted">${esc(x.status||'')}${x.date?' · '+esc(fmt(x.date)):''}</p><details><summary>Ver contrato</summary><div class="pre" style="margin-top:10px">${esc(x.body)}</div></details><p><button class="linkbtn" data-contract="${i}">Baixar contrato (.txt)</button></p></div>`).join(''):'<div class="card"><p class="muted" style="margin:0">Nenhum contrato disponível.</p></div>'}`}
+
+/* Meus dados */
+function vDados(){let c=D.client||{};const rows=l=>l.filter(([,v])=>String(v||'').trim()).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');let emp=rows([['Empresa',c.name],['Nicho',c.niche],['CPF / CNPJ',c.document],['Endereço',c.address],['Contato da empresa',c.companyContact]]),resp=rows([['Responsável',c.responsible],['CPF do responsável',c.responsibleDocument],['Contato',c.contact],['E-mail',c.email]]),soc=rows([['Instagram',c.instagram],['TikTok',c.tiktok],['Facebook',c.facebook],['WhatsApp',c.whatsapp]]),saz=sazonais(),wa=waLink('Olá, Rafaella! Preciso atualizar um dado do meu cadastro: ');
+return `<p class="eyebrow">Meus dados</p><h1>Dados cadastrais e briefing</h1><p class="lead">Precisa atualizar alguma informação? ${wa?`<a href="${wa}" target="_blank" rel="noopener">Me avise pelo WhatsApp</a>`:'Me avise pelo WhatsApp'}.</p>${emp?`<div class="card"><p class="eyebrow">Empresa</p><dl>${emp}</dl></div>`:''}${resp?`<div class="card"><p class="eyebrow">Responsável</p><dl>${resp}</dl></div>`:''}${soc?`<div class="card"><p class="eyebrow">Redes sociais</p><dl>${soc}</dl></div>`:''}${(c.briefing||[]).length?`<h2>Briefing</h2><div class="card">${c.briefing.map(([q,a])=>`<p style="margin:12px 0 2px"><b>${esc(q)}</b></p><div class="pre">${esc(a)}</div>`).join('')}</div>`:''}${saz.length?`<h2>Datas sazonais</h2><div class="card">${saz.map(s=>`<p style="margin:4px 0"><b>${pad(s.d)}/${pad(s.m)}</b> — ${esc(s.name)}</p>`).join('')}</div>`:''}`}
+
+/* Relatórios */
+const METRICAS=[['followers','Seguidores'],['newFollowers','Novos seguidores'],['reach','Alcance'],['views','Visualizações'],['interactions','Interações'],['posts','Publicações']];
+function mesAnterior(ym){let [y,m]=ym.split('-').map(Number);m--;if(!m){m=12;y--}return y+'-'+pad(m)}
+function delta(a,b){if(a===''||b===''||a==null||b==null)return '';a=Number(a);b=Number(b);if(!b||isNaN(a)||isNaN(b))return '';let p=(a-b)/b*100;if(!isFinite(p))return '';return `<span class="delta ${p>=0?'up':'down'}">${p>=0?'▲':'▼'} ${Math.abs(p).toLocaleString('pt-BR',{maximumFractionDigits:1})}% vs mês anterior</span>`}
+function vRelatorios(){let rs=D.reports||[],meses=[...new Set(rs.map(r=>r.month))].sort().reverse();if(!meses.length)return `<p class="eyebrow">Relatórios</p><h1>Relatório de desempenho</h1><div class="card"><p class="muted" style="margin:0">Os relatórios mensais de cada rede social aparecem aqui.</p></div>`;if(!meses.includes(repMonth))repMonth=meses[0];let doMes=rs.filter(r=>r.month===repMonth);
+return `<p class="eyebrow">Relatórios</p><h1>Relatório de desempenho</h1><p class="lead">Resultados de cada rede social no mês.</p><label class="small muted">Mês do relatório<br><select data-repmonth>${meses.map(m=>`<option value="${m}" ${m===repMonth?'selected':''}>${esc(monthLabel(m))}</option>`).join('')}</select></label>${doMes.map(r=>{let ant=rs.find(x=>x.network===r.network&&x.month===mesAnterior(r.month));let taxa=Number(r.reach)>0&&Number(r.interactions)>=0&&r.interactions!==''?Number(r.interactions)/Number(r.reach)*100:null;
+return `<div class="card"><p class="eyebrow">${esc(monthLabel(r.month))}</p><h3>${esc(r.network)}</h3><div class="tiles">${METRICAS.filter(([k])=>r[k]!==''&&r[k]!=null).map(([k,l])=>`<div class="tile"><div class="l">${l}</div><div class="v">${num(r[k])}</div>${ant&&['followers','reach','views','interactions'].includes(k)?delta(r[k],ant[k]):''}</div>`).join('')}${taxa!=null?`<div class="tile"><div class="l">Taxa de engajamento</div><div class="v">${taxa.toLocaleString('pt-BR',{maximumFractionDigits:1})}%</div><span class="small muted">interações ÷ alcance</span></div>`:''}</div>${r.highlights?`<p style="margin-top:14px"><b>Destaques do mês</b></p><div class="pre">${esc(r.highlights)}</div>`:''}${r.next?`<p style="margin-top:12px"><b>Próximos passos</b></p><div class="pre">${esc(r.next)}</div>`:''}</div>`}).join('')}`}
+
+/* Eventos */
+document.addEventListener('click',e=>{let b=e.target.closest('[data-tab],[data-approve],[data-roteiros],[data-cal],[data-day],[data-contract]');if(!b)return;let d=b.dataset;
+if(d.approve){aprovar(d.approve,b);return}
+if(d.roteiros!==undefined){go('roteiros',{highlight:d.roteiros.split(',').filter(Boolean)});return}
+if(d.tab){go(d.tab);return}
+if(d.cal){let [y,m]=calMonth.split('-').map(Number);m+=Number(d.cal);if(m<1){m=12;y--}if(m>12){m=1;y++}calMonth=y+'-'+pad(m);calSel='';render();return}
+if(d.day){calSel=d.day;if(!d.day.startsWith(calMonth))calMonth=d.day.slice(0,7);render();return}
+if(d.contract!==undefined){let x=(D.contracts||[])[+d.contract];if(!x)return;let url=URL.createObjectURL(new Blob([x.body||''],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=(x.title||'contrato').replace(/[\\/:*?"<>|]/g,'')+'.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}});
+document.addEventListener('change',e=>{if(e.target.matches('[data-repmonth]')){repMonth=e.target.value;render()}});
+window.addEventListener('hashchange',()=>location.reload());
+load();
+</script>
+</body>
+</html>
