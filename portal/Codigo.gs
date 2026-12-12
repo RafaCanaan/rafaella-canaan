@@ -10,6 +10,8 @@
  * - Guarda as artes, fotos e vídeos enviados para aprovação e registra quando o cliente aprova.
  * - Envia lembretes automáticos por e-mail (24 horas depois do envio e 4 horas antes do prazo de 48 horas).
  * - Avisa você por e-mail quando um cliente aprova um item.
+ * - Tráfego pago: guarda os criativos dos anúncios e LÊ campanhas e resultados das contas de anúncios
+ *   dos clientes na Meta (não cria, não publica e não altera nada nas campanhas).
  *
  * Segurança:
  * - A chave de administração é criada na sua conta ao rodar "configurar" e fica só nas propriedades do script
@@ -19,6 +21,8 @@
  */
 const NOME_PASTA = 'Portal do cliente - Rafaella Canaan';
 const NOME_PASTA_ARQUIVOS = 'Arquivos para aprovação';
+const NOME_PASTA_CRIATIVOS = 'Criativos de anúncios';
+const META_GRAPH = 'https://graph.facebook.com/';
 const PORTAL_URL = 'https://rafacanaan.github.io/rafaella-canaan/portal.html';
 const FUSO = 'America/Sao_Paulo';
 const PRAZO_HORAS = 48;
@@ -35,6 +39,12 @@ function configurar() {
   ScriptApp.newTrigger('lembretes').timeBased().everyHours(1).create();
   Logger.log('Tudo pronto. Copie a CHAVE DE ADMINISTRAÇÃO abaixo e cole no sistema (Configurações → Portal do cliente):');
   Logger.log(PROPS.getProperty('ADMIN_KEY'));
+}
+
+/** Tráfego pago: rode uma vez depois de atualizar o código, para autorizar a conexão com a Meta. */
+function autorizarMeta() {
+  UrlFetchApp.fetch(META_GRAPH, { muteHttpExceptions: true });
+  Logger.log('Autorização concluída. Agora atualize a implantação (Implantar → Gerenciar implantações → editar → Nova versão).');
 }
 
 /** Se a chave vazar, rode esta função para criar outra (depois cole a nova no sistema). */
@@ -64,6 +74,11 @@ function doPost(e) {
       case 'aprovacaoNova': return resposta_(comTrava_(function () { return aprovacaoNova_(corpo.clientId, corpo.item); }));
       case 'aprovacaoExcluir': return resposta_(comTrava_(function () { return aprovacaoExcluir_(corpo.clientId, corpo.id, corpo.apagarArquivo); }));
       case 'aprovacoes': return resposta_(listarAprovacoes_(corpo.clientIds));
+      case 'metaSalvarToken': return resposta_(metaSalvarToken_(corpo.token));
+      case 'metaDesconectar': PROPS.deleteProperty('META_TOKEN'); return resposta_({ ok: true });
+      case 'metaStatus': return resposta_(metaStatus_());
+      case 'metaCampanhas': return resposta_(metaCampanhas_(corpo.account));
+      case 'metaRelatorio': return resposta_(metaRelatorio_(corpo));
     }
     return resposta_({ ok: false, erro: 'Ação desconhecida.' });
   } catch (err) {
@@ -138,7 +153,8 @@ function enviarArquivo_(corpo) {
   if (!bytes.length) return { ok: false, erro: 'Arquivo vazio.' };
   if (bytes.length > MAX_ARQUIVO) return { ok: false, erro: 'Arquivo acima de 25 MB. Envie pelo Google Drive e use a opção de link.' };
   const nome = String(corpo.name || 'arquivo').replace(/[\\\/:*?"<>|]/g, '').slice(0, 120) || 'arquivo';
-  const arquivo = pastaArquivosCliente_(id).createFile(Utilities.newBlob(bytes, String(corpo.mime || 'application/octet-stream'), nome));
+  const pasta = corpo.pasta === 'criativos' ? pastaArquivosCliente_(id, NOME_PASTA_CRIATIVOS, corpo.clientName) : pastaArquivosCliente_(id);
+  const arquivo = pasta.createFile(Utilities.newBlob(bytes, String(corpo.mime || 'application/octet-stream'), nome));
   arquivo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return { ok: true, fileId: arquivo.getId(), mime: arquivo.getMimeType(), name: arquivo.getName() };
 }
@@ -198,6 +214,124 @@ function listarAprovacoes_(clientIds) {
     saida[id] = lerJson_('aprovacoes-' + id + '.json') || [];
   });
   return { ok: true, aprovacoes: saida };
+}
+
+/* ---------- Tráfego pago: conexão com a Meta (somente leitura nesta versão) ----------
+ * O token do usuário do sistema da Meta fica só nas propriedades deste script (META_TOKEN).
+ * Ele nunca volta para o navegador. Nesta versão o script apenas LÊ campanhas e resultados:
+ * não cria, não publica e não altera nada na conta de anúncios.
+ */
+
+function metaSalvarToken_(token) {
+  const t = String(token || '').trim();
+  if (!/^[A-Za-z0-9_\-|.]{40,600}$/.test(t)) return { ok: false, erro: 'Esse token não parece válido. Copie o token inteiro gerado no Gerenciador de Negócios.' };
+  const eu = metaGet_('me', { fields: 'id,name' }, t);
+  PROPS.setProperty('META_TOKEN', t);
+  return { ok: true, nome: eu.name || '' };
+}
+
+function metaStatus_() {
+  if (!PROPS.getProperty('META_TOKEN')) return { ok: true, conectado: false };
+  const eu = metaGet_('me', { fields: 'id,name' });
+  const contas = metaLista_('me/adaccounts', { fields: 'name,account_id,currency,account_status,timezone_name', limit: 200 }, 10);
+  return {
+    ok: true, conectado: true, nome: eu.name || '',
+    contas: contas.map(function (c) { return { id: 'act_' + c.account_id, name: c.name, currency: c.currency, status: c.account_status, timezone: c.timezone_name }; })
+  };
+}
+
+function metaCampanhas_(conta) {
+  const act = contaOk_(conta);
+  const lista = metaLista_(act + '/campaigns', { fields: 'id,name,objective,status,effective_status,daily_budget,lifetime_budget,start_time,stop_time,created_time', limit: 200 }, 5);
+  return { ok: true, campanhas: lista };
+}
+
+function metaRelatorio_(corpo) {
+  const act = contaOk_(corpo.account);
+  const desde = dataOk_(corpo.since), ate = dataOk_(corpo.until);
+  if (desde > ate) return { ok: false, erro: 'A data inicial é depois da data final.' };
+  const ids = (Array.isArray(corpo.campaignIds) ? corpo.campaignIds : []).map(String).filter(function (x) { return /^\d{5,25}$/.test(x); }).slice(0, 50);
+  const dias = Math.round((new Date(ate) - new Date(desde)) / 864e5) + 1;
+  const antAte = somaDias_(desde, -1), antDesde = somaDias_(desde, -dias);
+  const filtro = ids.length ? JSON.stringify([{ field: 'campaign.id', operator: 'IN', value: ids }]) : '';
+  const base = 'spend,impressions,reach,frequency,clicks,inline_link_clicks,inline_link_click_ctr,ctr,cpc,cpm,actions,action_values,cost_per_action_type';
+  const pedir = function (nivel, campos, d1, d2) {
+    const p = { level: nivel, fields: campos, time_range: JSON.stringify({ since: d1, until: d2 }), limit: 500 };
+    if (filtro) p.filtering = filtro;
+    return metaLista_(act + '/insights', p, 4);
+  };
+  const total = pedir('account', base, desde, ate)[0] || null;
+  const totalAnterior = pedir('account', base, antDesde, antAte)[0] || null;
+  const campanhas = pedir('campaign', 'campaign_id,campaign_name,' + base, desde, ate);
+  const anuncios = pedir('ad', 'ad_id,ad_name,adset_name,campaign_id,campaign_name,' + base, desde, ate);
+  // Miniaturas dos anúncios que mais gastaram (se falhar, o relatório continua sem elas).
+  const top = anuncios.slice().sort(function (a, b) { return Number(b.spend || 0) - Number(a.spend || 0); }).slice(0, 25).map(function (a) { return a.ad_id; });
+  const miniaturas = {};
+  if (top.length) {
+    try {
+      const r = metaGet_('', { ids: top.join(','), fields: 'creative{thumbnail_url}' });
+      Object.keys(r || {}).forEach(function (k) { if (r[k] && r[k].creative) miniaturas[k] = r[k].creative.thumbnail_url || ''; });
+    } catch (err) { /* sem miniaturas */ }
+  }
+  return { ok: true, since: desde, until: ate, prevSince: antDesde, prevUntil: antAte, total: total, totalAnterior: totalAnterior, campanhas: campanhas, anuncios: anuncios, miniaturas: miniaturas };
+}
+
+function metaGet_(caminho, params, tokenTeste) {
+  const token = tokenTeste || PROPS.getProperty('META_TOKEN');
+  if (!token) throw new Error('A conexão com a Meta ainda não foi feita. Vá em Tráfego pago → Conexão com a Meta.');
+  const query = Object.keys(params || {}).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
+  const url = /^https:/.test(caminho) ? caminho : META_GRAPH + caminho + (query ? '?' + query : '');
+  let ultimoErro = null;
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    const r = UrlFetchApp.fetch(url, { method: 'get', headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
+    let j = {};
+    try { j = JSON.parse(r.getContentText()); } catch (err) { j = {}; }
+    if (r.getResponseCode() < 300 && !j.error) return j;
+    ultimoErro = j.error || { message: 'Erro ' + r.getResponseCode() };
+    const transitorio = ultimoErro.is_transient || [1, 2, 4, 17, 341, 80000, 80004].indexOf(Number(ultimoErro.code)) >= 0 || r.getResponseCode() >= 500;
+    if (!transitorio) break;
+    Utilities.sleep(1500 * (tentativa + 1));
+  }
+  throw new Error(metaErro_(ultimoErro));
+}
+
+function metaLista_(caminho, params, maxPaginas) {
+  let j = metaGet_(caminho, params);
+  let itens = (j.data || []).slice();
+  let paginas = 1;
+  while (j.paging && j.paging.next && paginas < (maxPaginas || 5)) {
+    j = metaGet_(j.paging.next, {});
+    itens = itens.concat(j.data || []);
+    paginas++;
+  }
+  return itens;
+}
+
+function metaErro_(e) {
+  const code = Number(e && e.code), msg = String((e && (e.error_user_msg || e.message)) || 'erro desconhecido');
+  if (code === 190) return 'O token da Meta é inválido ou expirou. Gere um novo token do usuário do sistema e conecte de novo.';
+  if (code === 10 || code === 200 || (code >= 200 && code < 300) || code === 294) return 'A Meta negou o acesso. Confira se o usuário do sistema tem acesso a esta conta de anúncios e se o token foi gerado com as permissões ads_read e business_management. (' + msg + ')';
+  if (code === 17 || code === 4 || code === 80000 || code === 80004) return 'A Meta pediu uma pausa por excesso de consultas. Tente novamente em alguns minutos.';
+  if (code === 100) return 'A Meta não aceitou o pedido: ' + msg;
+  return 'Erro da Meta: ' + msg;
+}
+
+function contaOk_(conta) {
+  const c = String(conta || '');
+  if (!/^act_\d{5,25}$/.test(c)) throw new Error('Conta de anúncios inválida. Vincule a conta do cliente de novo.');
+  return c;
+}
+
+function dataOk_(d) {
+  const s = String(d || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) throw new Error('Período inválido.');
+  return s;
+}
+
+function somaDias_(ymd, n) {
+  const d = new Date(ymd + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
 }
 
 /* ---------- Lembretes automáticos (rodam de hora em hora) ---------- */
@@ -288,12 +422,13 @@ function obterPasta_() {
   return pasta;
 }
 
-function pastaArquivosCliente_(id) {
+function pastaArquivosCliente_(id, nomePasta, nomeCliente) {
   const raiz = obterPasta_();
-  const b = raiz.getFoldersByName(NOME_PASTA_ARQUIVOS);
-  const arquivos = b.hasNext() ? b.next() : raiz.createFolder(NOME_PASTA_ARQUIVOS);
+  const grupo = nomePasta || NOME_PASTA_ARQUIVOS;
+  const b = raiz.getFoldersByName(grupo);
+  const arquivos = b.hasNext() ? b.next() : raiz.createFolder(grupo);
   const dados = lerJson_('dados-' + id + '.json') || {};
-  const nome = ((dados.client && dados.client.name) || 'Cliente').replace(/[\\\/:*?"<>|]/g, '').slice(0, 80) + ' (' + id.slice(0, 8) + ')';
+  const nome = (String(nomeCliente || '') || (dados.client && dados.client.name) || 'Cliente').replace(/[\\\/:*?"<>|]/g, '').slice(0, 80) + ' (' + id.slice(0, 8) + ')';
   const c = arquivos.getFoldersByName(nome);
   return c.hasNext() ? c.next() : arquivos.createFolder(nome);
 }
