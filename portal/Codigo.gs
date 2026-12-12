@@ -68,6 +68,7 @@ function doPost(e) {
     const acao = String(corpo.action || '');
     if (acao === 'portal') return resposta_(abrirPortal_(corpo.token));
     if (acao === 'aprovar') return resposta_(comTrava_(function () { return aprovar_(corpo.token, corpo.id); }));
+    if (acao === 'ajuste') return resposta_(comTrava_(function () { return ajuste_(corpo.token, corpo.id, corpo.texto); }));
     if (!chaveOk_(corpo.key)) return resposta_({ ok: false, erro: 'Chave de administração inválida. Confira em Configurações → Portal do cliente.' });
     switch (acao) {
       case 'teste': return resposta_({ ok: true, conta: Session.getEffectiveUser().getEmail(), emailsHoje: MailApp.getRemainingDailyQuota() });
@@ -125,6 +126,33 @@ function aprovar_(token, itemId) {
       });
     } catch (err) { /* sem cota de e-mail: a aprovação continua registrada */ }
   }
+  return { ok: true, item: itemPublico_(item) };
+}
+
+function ajuste_(token, itemId, texto) {
+  const id = clientePorToken_(token);
+  if (!id) return { ok: false, erro: 'Este link é inválido ou foi desativado.' };
+  const pedido = String(texto || '').trim().slice(0, 2000);
+  if (!pedido) return { ok: false, erro: 'Escreva o que deseja ajustar.' };
+  const nome = 'aprovacoes-' + id + '.json';
+  const itens = lerJson_(nome) || [];
+  const item = itens.filter(function (x) { return x.id === itemId; })[0];
+  if (!item) return { ok: false, erro: 'Item não encontrado. Atualize a página.' };
+  if (item.status === 'Aprovado') return { ok: false, erro: 'Este conteúdo já foi aprovado.' };
+  item.status = 'Ajustes solicitados';
+  item.feedback = pedido;
+  item.feedbackAt = new Date().toISOString();
+  gravarJson_(nome, itens);
+  try {
+    const dados = lerJson_('dados-' + id + '.json') || {};
+    const cliente = (dados.client && dados.client.name) || 'Cliente';
+    MailApp.sendEmail({
+      to: Session.getEffectiveUser().getEmail(),
+      subject: 'Ajuste pedido pelo cliente: ' + item.title + ' (' + cliente + ')',
+      htmlBody: '<p><b>' + esc_(cliente) + '</b> pediu ajuste em <b>' + esc_(item.title) + '</b>:</p><p>' + esc_(pedido) + '</p>',
+      name: 'Portal do cliente'
+    });
+  } catch (err) { /* sem cota de e-mail: o pedido continua registrado */ }
   return { ok: true, item: itemPublico_(item) };
 }
 
@@ -456,7 +484,7 @@ function lembretes() {
       const itens = lerJson_(arq.getName()) || [];
       const avisar = [];
       itens.forEach(function (x) {
-        if (x.status === 'Aprovado') return;
+        if (x.status === 'Aprovado' || x.status === 'Ajustes solicitados') return;
         const enviado = new Date(x.sentAt).getTime(), prazo = new Date(x.deadline).getTime();
         if (agora >= prazo) return;
         if (!x.lembrete2 && agora >= prazo - 4 * 3600 * 1000) { x.lembrete2 = true; x.lembrete1 = true; avisar.push(x); }
@@ -516,7 +544,7 @@ function avisoRelatorios_() {
 /* ---------- Apoio ---------- */
 
 function itemPublico_(x) {
-  return { id: x.id, title: x.title, type: x.type, caption: x.caption, fileId: x.fileId, mime: x.mime, sentAt: x.sentAt, deadline: x.deadline, status: x.status, approvedAt: x.approvedAt || '' };
+  return { id: x.id, title: x.title, type: x.type, caption: x.caption, fileId: x.fileId, mime: x.mime, sentAt: x.sentAt, deadline: x.deadline, status: x.status, approvedAt: x.approvedAt || '', feedback: x.feedback || '', feedbackAt: x.feedbackAt || '' };
 }
 
 function clientePorToken_(token) {
