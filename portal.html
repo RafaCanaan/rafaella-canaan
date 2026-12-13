@@ -107,6 +107,8 @@ const HP=new URLSearchParams(location.hash.slice(1));
 const SID=(HP.get('s')||'').replace(/[^\w-]/g,''),TOKEN=(HP.get('t')||'').replace(/[^A-Za-z0-9]/g,'');
 const API=SID?'https://script.google.com/macros/s/'+SID+'/exec':'';
 let D=null,A=[],tab='inicio',calMonth='',calSel='',repMonth='',highlight=[];
+const PORTAL_VERSION='0.61';
+(function(){let shown=false;async function chk(){if(shown||!/^https?:/.test(location.protocol))return;try{let r=await fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'});if(!r.ok)return;let t=await r.text(),m=t.match(/const PORTAL_VERSION='([^']+)'/);if(m&&m[1]!==PORTAL_VERSION){shown=true;let b=document.createElement('div');b.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#202D42;color:#F8F6F3;padding:12px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;gap:12px;align-items:center;font:14px Montserrat,Arial,sans-serif;max-width:92vw';b.innerHTML='<span>Seu portal foi atualizado.</span><button type="button" style="background:#EFE5D6;color:#202D42;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer">Ver versão nova</button>';b.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash);document.body.appendChild(b)}}catch{}}setTimeout(chk,4000);setInterval(chk,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})();
 const $=s=>document.querySelector(s);
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
