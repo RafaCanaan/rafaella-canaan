@@ -8,8 +8,12 @@
  * - Mantém uma cópia por dia ("backup-AAAA-MM-DD-<aparelho>.json") dos últimos 60 dias.
  * - Cópias antigas vão para a lixeira do Drive (não são apagadas definitivamente).
  * - Nunca substitui um backup com dados por um backup vazio.
- * - Não permite ler os dados: o endereço só aceita gravar.
+ * - Sincronização entre aparelhos (versão 2): guarda a versão mais recente em "sincronizacao.json"
+ *   e entrega essa versão aos seus aparelhos. Cada gravação tem um número de versão; um aparelho
+ *   desatualizado não consegue sobrescrever a versão mais nova (evita perder dados).
+ * - IMPORTANTE: o endereço /exec passa a dar acesso aos dados. Não compartilhe com ninguém.
  */
+const ARQ_SYNC = 'sincronizacao.json';
 const PASTA = 'Backups - Sistema Rafaella Canaan';
 const MANTER_DIAS = 60;
 const FUSO = 'America/Sao_Paulo';
@@ -19,6 +23,8 @@ function doPost(e) {
   trava.waitLock(30000);
   try {
     const corpo = JSON.parse(e.postData.contents);
+    if (corpo && corpo.acao === 'ler') return resposta(ler(corpo));
+    if (corpo && corpo.acao === 'sync') return resposta(sincronizar(corpo));
     const dados = corpo && corpo.data;
     if (!dados || !Array.isArray(dados.clients)) return resposta({ ok: false, erro: 'Formato de dados inválido.' });
 
@@ -53,7 +59,45 @@ function doPost(e) {
 }
 
 function doGet() {
-  return resposta({ ok: true, servico: 'backup-rafaella-canaan' });
+  return resposta({ ok: true, servico: 'backup-rafaella-canaan', versao: 2 });
+}
+
+function lerSync(pasta) {
+  const it = pasta.getFilesByName(ARQ_SYNC);
+  if (!it.hasNext()) return { rev: 0 };
+  try { return JSON.parse(it.next().getBlob().getDataAsString()); } catch (err) { return { rev: 0 }; }
+}
+
+function ler(corpo) {
+  const atual = lerSync(obterPasta());
+  const rev = atual.rev || 0;
+  if (Number(corpo.rev || 0) === rev) return { ok: true, rev: rev, igual: true, quando: atual.quando || '', aparelho: atual.aparelho || '' };
+  return { ok: true, rev: rev, quando: atual.quando || '', aparelho: atual.aparelho || '', data: atual.data || null, extras: atual.extras || {} };
+}
+
+function sincronizar(corpo) {
+  const dados = corpo.data;
+  if (!dados || !Array.isArray(dados.clients)) return { ok: false, erro: 'Formato de dados inválido.' };
+  const aparelho = String(corpo.device || 'navegador').replace(/[^\wÀ-ÿ \-]/g, '').trim().slice(0, 40) || 'navegador';
+  const pasta = obterPasta();
+  const atual = lerSync(pasta);
+  const rev = atual.rev || 0;
+  if (!corpo.forcar && Number(corpo.base || 0) !== rev) {
+    return { ok: false, conflito: true, rev: rev, quando: atual.quando || '', aparelho: atual.aparelho || '' };
+  }
+  const total = contarRegistros(dados);
+  if (total === 0 && atual.data && contarRegistros(atual.data) > 0) {
+    return { ok: false, erro: 'Envio vazio ignorado para não apagar os dados do Drive.' };
+  }
+  const quando = new Date().toISOString();
+  const novo = { rev: rev + 1, quando: quando, aparelho: aparelho, data: dados, extras: corpo.extras || {} };
+  gravar(pasta, ARQ_SYNC, JSON.stringify(novo));
+  const conteudo = JSON.stringify(dados);
+  gravar(pasta, 'backup-atual-' + aparelho + '.json', conteudo);
+  const dia = Utilities.formatDate(new Date(), FUSO, 'yyyy-MM-dd');
+  gravar(pasta, 'backup-' + dia + '-' + aparelho + '.json', conteudo);
+  limparAntigos(pasta);
+  return { ok: true, rev: novo.rev, quando: quando, registros: total };
 }
 
 function obterPasta() {
